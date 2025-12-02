@@ -435,6 +435,7 @@ const App = () => {
           </div>
         ))}
       </div>
+      )
 
       {/* Share Modal */}
       {shareModal && (
