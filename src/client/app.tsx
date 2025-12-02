@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Heart, MessageCircle, DollarSign, Clock, MapPin, Share2, Copy, Check, TrendingUp, Users } from 'lucide-react';
+import { JailbaseSearch } from './components/jailbase-search';
 
 const App = () => {
   const [arrests, setArrests] = useState([]);
@@ -11,6 +12,7 @@ const App = () => {
   const [donationAmount, setDonationAmount] = useState('');
   const [showDonationModal, setShowDonationModal] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [view, setView] = useState('bailstream'); // 'bailstream' or 'jailbase'
   const [stats, setStats] = useState({
     totalRaised: 45280,
     peopleBailed: 127,
@@ -230,50 +232,74 @@ const App = () => {
         </div>
       </div>
 
-      {/* Filters */}
+      {/* View Toggle */}
       <div className="bg-white border-b sticky top-0 z-10 shadow-sm">
         <div className="max-w-2xl mx-auto p-3">
           <div className="flex gap-2 overflow-x-auto">
             <button
-              onClick={() => setFilter('all')}
+              onClick={() => setView('bailstream')}
               className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${
-                filter === 'all' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
+                view === 'bailstream' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
               }`}
             >
-              All Cases
+              BailStream Cases
             </button>
             <button
-              onClick={() => setFilter('trending')}
-              className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap flex items-center gap-1 ${
-                filter === 'trending' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
-              }`}
-            >
-              <TrendingUp size={16} />
-              Trending
-            </button>
-            <button
-              onClick={() => setFilter('needsHelp')}
+              onClick={() => setView('jailbase')}
               className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${
-                filter === 'needsHelp' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
+                view === 'jailbase' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
               }`}
             >
-              Needs Help
-            </button>
-            <button
-              onClick={() => setFilter('fullyFunded')}
-              className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${
-                filter === 'fullyFunded' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
-              }`}
-            >
-              Fully Funded
+              Jailbase Search
             </button>
           </div>
+          
+          {/* Filters (only show for bailstream view) */}
+          {view === 'bailstream' && (
+            <div className="flex gap-2 overflow-x-auto mt-3">
+              <button
+                onClick={() => setFilter('all')}
+                className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${
+                  filter === 'all' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
+                }`}
+              >
+                All Cases
+              </button>
+              <button
+                onClick={() => setFilter('trending')}
+                className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap flex items-center gap-1 ${
+                  filter === 'trending' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
+                }`}
+              >
+                <TrendingUp size={16} />
+                Trending
+              </button>
+              <button
+                onClick={() => setFilter('needsHelp')}
+                className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${
+                  filter === 'needsHelp' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
+                }`}
+              >
+                Needs Help
+              </button>
+              <button
+                onClick={() => setFilter('fullyFunded')}
+                className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${
+                  filter === 'fullyFunded' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
+                }`}
+              >
+                Fully Funded
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Feed */}
-      <div className="max-w-2xl mx-auto p-4 space-y-4">
-        {filteredArrests.map((arrest) => (
+      {view === 'jailbase' ? (
+        <JailbaseSearch />
+      ) : (
+        <div className="max-w-2xl mx-auto p-4 space-y-4">
+          {filteredArrests.map((arrest) => (
           <div key={arrest.id} className="bg-white rounded-lg shadow-md overflow-hidden">
             {arrest.trending && (
               <div className="bg-gradient-to-r from-orange-500 to-red-500 text-white px-3 py-1 text-xs font-bold flex items-center gap-1">
@@ -532,7 +558,20 @@ const App = () => {
         </div>
       )}
 
-      {/* Disclaimer */}
+      {/* Jailbase Disclaimer */}
+      {view === 'jailbase' && (
+        <div className="max-w-4xl mx-auto p-4 mt-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <p className="text-xs text-gray-600">
+              <strong>Jailbase API Data:</strong> This search connects to the publicly available Jailbase Open Data API. 
+              Data accuracy and timeliness may vary by jurisdiction. All individuals are presumed innocent until proven guilty.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* BailStream Disclaimer */}
+      {view === 'bailstream' && (
       <div className="max-w-2xl mx-auto p-4 mt-8 mb-8">
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
           <p className="text-xs text-gray-600">
@@ -542,6 +581,7 @@ const App = () => {
           </p>
         </div>
       </div>
+      )}
     </div>
   );
 };
