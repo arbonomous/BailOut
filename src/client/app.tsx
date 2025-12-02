@@ -1,16 +1,41 @@
 import React, { useState, useEffect } from 'react';
-import { Heart, MessageCircle, DollarSign, Clock, MapPin, Share2, Copy, Check, TrendingUp, Users } from 'lucide-react';
+import { Heart, MessageCircle, DollarSign, Clock, MapPin, Share2, Copy, Check, TrendingUp, Users, Gavel, AlertOctagon, Zap } from 'lucide-react';
+
+interface Arrest {
+  id: number;
+  name: string;
+  age: number;
+  charges: string;
+  location: string;
+  arrestTime: string;
+  bail: number;
+  raised: number;
+  supporters: number;
+  story: string;
+  likes: number;
+  trending: boolean;
+  category: string;
+  image: string;
+  fullyFunded?: boolean;
+}
+
+interface Comment {
+  id: number;
+  author: string;
+  text: string;
+  time: string;
+}
 
 const App = () => {
-  const [arrests, setArrests] = useState([]);
-  const [selectedArrest, setSelectedArrest] = useState(null);
-  const [comments, setComments] = useState({});
-  const [newComment, setNewComment] = useState('');
-  const [shareModal, setShareModal] = useState(null);
-  const [copied, setCopied] = useState(false);
-  const [donationAmount, setDonationAmount] = useState('');
-  const [showDonationModal, setShowDonationModal] = useState(null);
-  const [filter, setFilter] = useState('all');
+  const [arrests, setArrests] = useState<Arrest[]>([]);
+  const [selectedArrest, setSelectedArrest] = useState<number | null>(null);
+  const [comments, setComments] = useState<{[key: number]: Comment[]}>({});
+  const [newComment, setNewComment] = useState<string>('');
+  const [shareModal, setShareModal] = useState<Arrest | null>(null);
+  const [copied, setCopied] = useState<boolean>(false);
+  const [donationAmount, setDonationAmount] = useState<string>('');
+  const [showDonationModal, setShowDonationModal] = useState<Arrest | null>(null);
+  const [filter, setFilter] = useState<'all' | 'trending' | 'needsHelp' | 'fullyFunded'>('all');
   const [stats, setStats] = useState({
     totalRaised: 45280,
     peopleBailed: 127,
@@ -119,13 +144,14 @@ const App = () => {
     setNewComment('');
   };
 
-  const handleDonation = (arrest) => {
-    if (!donationAmount || isNaN(donationAmount)) {
+  const handleDonation = (arrest: Arrest) => {
+    const amountNum = Number(donationAmount);
+    if (isNaN(amountNum) || amountNum <= 0) {
       alert('Please enter a valid amount');
       return;
     }
 
-    const amount = parseFloat(donationAmount);
+    const amount = amountNum;
     const platformFee = amount * 0.10;
     const netAmount = amount - platformFee;
 
@@ -188,7 +214,7 @@ const App = () => {
     if (filter === 'all') return true;
     if (filter === 'trending') return arrest.trending;
     if (filter === 'needsHelp') return arrest.raised < arrest.bail;
-    if (filter === 'fullyFunded') return arrest.fullyFunded;
+    if (filter === 'fullyFunded') return !!arrest.fullyFunded;
     return true;
   });
 
@@ -199,32 +225,43 @@ const App = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4 shadow-lg">
-        <h1 className="text-2xl font-bold">BailStream</h1>
-        <p className="text-sm text-blue-100 mt-1">Real-time bail assistance platform</p>
+      <div className="bg-gradient-to-r from-orange-600 via-red-600 to-orange-700 text-white p-6 shadow-2xl border-b-4 border-orange-400">
+        <div className="flex items-center gap-3 max-w-2xl mx-auto">
+          <Gavel size={32} className="drop-shadow-lg" />
+          <div>
+            <h1 className="text-3xl md:text-4xl font-black tracking-tight">BailStream</h1>
+            <p className="text-lg text-orange-100 font-semibold mt-1">🚨 Live Jail Feed - Beat the Slammer 🚨</p>
+          </div>
+        </div>
       </div>
 
       {/* Live indicator */}
-      <div className="bg-red-500 text-white px-4 py-2 flex items-center gap-2">
-        <div className="w-3 h-3 bg-white rounded-full animate-pulse"></div>
-        <span className="font-semibold">LIVE FEED</span>
+      <div className="bg-gradient-to-r from-red-600 via-orange-500 to-red-600 text-white px-6 py-3 flex items-center gap-3 shadow-lg border-b-2 border-red-400 animate-pulse">
+        <div className="flex gap-2">
+          <div className="w-4 h-4 bg-white rounded-full animate-ping"></div>
+          <div className="w-4 h-4 bg-white rounded-full animate-pulse delay-150"></div>
+        </div>
+        <span className="text-xl font-black tracking-wide uppercase">🚨 LIVE ARREST FEED 🚨</span>
       </div>
 
       {/* Platform Stats */}
       <div className="bg-white border-b">
         <div className="max-w-2xl mx-auto p-4">
           <div className="grid grid-cols-3 gap-4 text-center">
-            <div>
-              <div className="text-2xl font-bold text-green-600">${stats.totalRaised.toLocaleString()}</div>
-              <div className="text-xs text-gray-600">Total Raised</div>
+            <div className="flex flex-col items-center p-3 bg-gradient-to-b from-orange-50 to-yellow-50 rounded-xl shadow-md">
+              <DollarSign size={24} className="text-green-600 mb-2 drop-shadow-sm" />
+              <div className="text-3xl font-black text-green-600">${stats.totalRaised.toLocaleString()}</div>
+              <div className="text-xs text-gray-700 uppercase font-bold tracking-wide">Total Bail Raised</div>
             </div>
-            <div>
-              <div className="text-2xl font-bold text-blue-600">{stats.peopleBailed}</div>
-              <div className="text-xs text-gray-600">People Bailed</div>
+            <div className="flex flex-col items-center p-3 bg-gradient-to-b from-blue-50 to-indigo-50 rounded-xl shadow-md">
+              <Users size={24} className="text-blue-600 mb-2 drop-shadow-sm" />
+              <div className="text-3xl font-black text-blue-600">{stats.peopleBailed}</div>
+              <div className="text-xs text-gray-700 uppercase font-bold tracking-wide">Freed from Cells</div>
             </div>
-            <div>
-              <div className="text-2xl font-bold text-purple-600">{stats.activeSupport}</div>
-              <div className="text-xs text-gray-600">Active Supporters</div>
+            <div className="flex flex-col items-center p-3 bg-gradient-to-b from-purple-50 to-pink-50 rounded-xl shadow-md">
+              <Heart size={24} className="text-purple-600 mb-2 drop-shadow-sm" />
+              <div className="text-3xl font-black text-purple-600">{stats.activeSupport}</div>
+              <div className="text-xs text-gray-700 uppercase font-bold tracking-wide">Street Soldiers</div>
             </div>
           </div>
         </div>
@@ -274,16 +311,22 @@ const App = () => {
       {/* Feed */}
       <div className="max-w-2xl mx-auto p-4 space-y-4">
         {filteredArrests.map((arrest) => (
-          <div key={arrest.id} className="bg-white rounded-lg shadow-md overflow-hidden">
+          <div key={arrest.id} className="bg-white rounded-2xl shadow-2xl overflow-hidden border-4 border-orange-200 relative bg-gradient-to-br from-orange-50/50">
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(251,191,36,0.1)20%,transparent60%,rgba(251,191,36,0.1)100%)] animate-shimmer"></div>
             {arrest.trending && (
               <div className="bg-gradient-to-r from-orange-500 to-red-500 text-white px-3 py-1 text-xs font-bold flex items-center gap-1">
-                <TrendingUp size={14} />
-                TRENDING NOW
+              <div className="bg-gradient-to-r from-yellow-400 to-orange-500 text-black px-4 py-2 text-sm font-black uppercase flex items-center gap-2 shadow-lg animate-bounce">
+                <Zap size={16} className="animate-spin" />
+                TRENDING HEAT
+              </div>
               </div>
             )}
             {arrest.fullyFunded && (
               <div className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-3 py-1 text-xs font-bold">
-                ✓ FULLY FUNDED - Processing Release
+              <div className="bg-gradient-to-r from-emerald-500 to-green-600 text-white px-4 py-2 text-sm font-black uppercase flex items-center gap-1 shadow-lg border-b-4 border-green-400">
+                <Check size={16} className="animate-pulse" />
+                BAIL POSTED - WALKING FREE
+              </div>
               </div>
             )}
             
@@ -296,7 +339,7 @@ const App = () => {
                 />
                 <div className="flex-1">
                   <h3 className="font-bold text-lg">{arrest.name}, {arrest.age}</h3>
-                  <p className="text-sm text-red-600 font-semibold">{arrest.charges}</p>
+                  <p className="text-sm text-orange-600 font-black flex items-center gap-2"><AlertOctagon size={16} className="drop-shadow-sm" />{arrest.charges}</p>
                   <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
                     <span className="flex items-center gap-1">
                       <MapPin size={14} />
@@ -326,7 +369,7 @@ const App = () => {
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
                   <div 
-                    className="bg-gradient-to-r from-green-500 to-emerald-500 h-full transition-all duration-500"
+                    className="bg-gradient-to-r from-orange-400 via-yellow-400 to-orange-500 h-full transition-all duration-500 shadow-inner relative overflow-hidden after:absolute after:inset-0 after:bg-gradient-to-r after:from-white/20 after:to-transparent after:animate-shimmer"
                     style={{ width: `${calculateProgress(arrest)}%` }}
                   ></div>
                 </div>
@@ -365,7 +408,7 @@ const App = () => {
               <div className="mt-3">
                 <button
                   onClick={() => setShowDonationModal(arrest)}
-                  className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-4 py-3 rounded-lg font-bold transition flex items-center justify-center gap-2 shadow-lg"
+                  className="w-full bg-gradient-to-r from-orange-500 to-yellow-500 hover:from-orange-600 hover:to-yellow-600 text-black px-6 py-4 rounded-2xl font-black text-lg transition-all transform hover:scale-105 shadow-2xl border-4 border-orange-400 flex items-center justify-center gap-3 animate-pulse disabled:opacity-50 disabled:cursor-not-allowed disabled:animate-none"
                   disabled={arrest.fullyFunded}
                 >
                   <DollarSign size={20} />
@@ -534,11 +577,13 @@ const App = () => {
 
       {/* Disclaimer */}
       <div className="max-w-2xl mx-auto p-4 mt-8 mb-8">
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-          <p className="text-xs text-gray-600">
-            <strong>Important:</strong> All individuals are presumed innocent until proven guilty. 
-            10% platform fee applies to all contributions. Funds are held securely and released to verified bail bond services. 
-            This is a demonstration app.
+        <div className="bg-gradient-to-r from-orange-100 to-yellow-100 border-4 border-orange-400 rounded-2xl p-6 shadow-xl max-w-2xl mx-auto">
+          <div className="flex items-start gap-3 mb-3">
+            <AlertOctagon size={28} className="text-orange-600 flex-shrink-0 mt-0.5" />
+            <h4 className="text-lg font-black text-orange-900">⚠️ LEGAL DISCLAIMER ⚠️</h4>
+          </div>
+          <p className="text-sm text-gray-800 leading-relaxed">
+            All individuals presumed innocent. 10% platform cut. Demo only - no real funds exchanged.
           </p>
         </div>
       </div>
