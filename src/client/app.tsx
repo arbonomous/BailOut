@@ -572,15 +572,15 @@ const App = () => {
 
       {/* BailStream Disclaimer */}
       {view === 'bailstream' && (
-      <div className="max-w-2xl mx-auto p-4 mt-8 mb-8">
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-          <p className="text-xs text-gray-600">
-            <strong>Important:</strong> All individuals are presumed innocent until proven guilty. 
-            10% platform fee applies to all contributions. Funds are held securely and released to verified bail bond services. 
-            This is a demonstration app.
-          </p>
+        <div className="max-w-2xl mx-auto p-4 mt-8 mb-8">
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+            <p className="text-xs text-gray-600">
+              <strong>Important:</strong> All individuals are presumed innocent until proven guilty. 
+              10% platform fee applies to all contributions. Funds are held securely and released to verified bail bond services. 
+              This is a demonstration app.
+            </p>
+          </div>
         </div>
-      </div>
       )}
     </div>
   );
