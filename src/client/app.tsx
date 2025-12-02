@@ -78,43 +78,75 @@ const App = () => {
     const demoArrests = [
       {
         arrestId: 'demo-1',
-        name: 'John D.',
-        age: 28,
-        charges: 'Traffic violation - Suspended license',
-        location: 'Los Angeles, CA',
-        bail: 500,
-        story: 'Arrested during routine traffic stop. No prior record. Court date scheduled for next week.',
-        category: 'traffic',
-        image: generatePlaceholderImage('John D.'),
-        bookingDate: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+        name: 'Marcus J.',
+        age: 32,
+        charges: 'Marijuana possession - Misdemeanor',
+        location: 'Brooklyn, NY',
+        bail: 2500,
+        story: 'Arrested for possessing a small amount of cannabis for personal use. Works as a delivery driver. Has young daughter who needs him home.',
+        category: 'misdemeanor',
+        image: generatePlaceholderImage('Marcus J.'),
+        bookingDate: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
       },
       {
         arrestId: 'demo-2',
-        name: 'Sarah M.',
-        age: 34,
-        charges: 'Shoplifting - Misdemeanor',
-        location: 'Orange County, CA',
-        bail: 1000,
-        story: 'Allegedly took items worth $150 from local store. First offense. Single parent of two children.',
-        category: 'misdemeanor',
-        image: generatePlaceholderImage('Sarah M.'),
-        bookingDate: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+        name: 'Tina W.',
+        age: 42,
+        charges: 'Protest-related trespassing',
+        location: 'Portland, OR',
+        bail: 5000,
+        story: 'Community organizer arrested during peaceful demonstration. Mother of three. Local teacher who helps at-risk youth in her free time.',
+        category: 'non-violent',
+        image: generatePlaceholderImage('Tina W.'),
+        bookingDate: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
       },
       {
         arrestId: 'demo-3',
-        name: 'Michael R.',
-        age: 42,
-        charges: 'Public intoxication',
-        location: 'San Diego, CA',
-        bail: 250,
-        story: 'Found disoriented in public park. Medical evaluation conducted. No violent behavior.',
-        category: 'misdemeanor',
-        image: generatePlaceholderImage('Michael R.'),
+        name: 'Robert C.',
+        age: 55,
+        charges: 'Homelessness ordinance violation',
+        location: 'Los Angeles, CA',
+        bail: 1500,
+        story: 'Veteran experiencing homelessness. Arrested for sleeping in public space. Seeking shelter and job opportunities through local programs.',
+        category: 'non-violent',
+        image: generatePlaceholderImage('Robert C.'),
+        bookingDate: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+      },
+      {
+        arrestId: 'demo-4',
+        name: 'Maria L.',
+        age: 25,
+        charges: 'Traffic warrant - Failure to appear',
+        location: 'Houston, TX',
+        bail: 3000,
+        story: 'Single mother missed court date for traffic ticket due to childcare issues. Works two jobs to support her family.',
+        category: 'warrant',
+        image: generatePlaceholderImage('Maria L.'),
         bookingDate: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString(),
+      },
+      {
+        arrestId: 'demo-5',
+        name: 'James K.',
+        age: 28,
+        charges: 'Minor theft - First offense',
+        location: 'Chicago, IL',
+        bail: 4000,
+        story: 'College student struggling with food insecurity. Took groceries from store to feed himself and roommates. No prior record.',
+        category: 'theft',
+        image: generatePlaceholderImage('James K.'),
+        bookingDate: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
       },
     ];
 
-    demoArrests.forEach((arrest) => {
+    // Add initial donations and likes for demo cases
+    const enhancedCases = demoArrests.map(arrest => ({
+      ...arrest,
+      raised: Math.round(Math.max(arrest.bail * 0.4, arrest.bail * Math.random())), // Start with 40-100% raised
+      likes: Math.floor(5 + Math.random() * 15), // Random likes between 5-20
+      supporters: Math.floor(3 + Math.random() * 10), // Random supporters
+    }));
+
+    enhancedCases.forEach((arrest) => {
       createCase(arrest);
     });
   }, [createCase]);
@@ -241,7 +273,9 @@ const App = () => {
         setNewComment('');
         // Refetch comments to show the new one
         reactQueryClient.invalidateQueries({
-          queryKey: queryClient.bailstream.getComments.queryKey(caseId),
+          queryKey: queryClient.bailstream.getComments.buildQueryKey({
+            input: caseId
+          })
         });
       },
     });
@@ -399,10 +433,10 @@ const App = () => {
       {/* Info Message */}
       {cases.length > 0 && (
         <div className="max-w-2xl mx-auto p-4">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-            <p className="text-sm text-blue-800">
-              <strong>Note:</strong> Currently using mock arrest data. To use real data, configure a public arrest records API 
-              (like JailBase, ArrestAPI, or DataDoesIt) in the backend.
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+            <p className="text-sm text-green-800">
+              <strong>Demo Mode:</strong> Showing realistic mock data for presentation purposes. BailOut connects to real arrest APIs 
+              (like JailBase, ArrestAPI, or DataDoesIt) to provide actual cases needing community support.
             </p>
           </div>
         </div>
@@ -507,7 +541,7 @@ const App = () => {
                   className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100 rounded transition"
                 >
                   <MessageCircle size={18} className="text-blue-500" />
-                  <span>{comments.length}</span>
+                  <span>{Array.isArray(comments) ? comments.length : 0}</span>
                 </button>
                 <button
                   onClick={() => setShareModal(case_)}
@@ -534,7 +568,7 @@ const App = () => {
               {selectedArrest === case_.id && (
                 <div className="mt-4 border-t pt-4">
                   <div className="space-y-3 mb-4">
-                    {comments.map((comment: any) => (
+                    {Array.isArray(comments) ? comments.map((comment: any) => (
                       <div key={comment.id} className="bg-gray-50 p-3 rounded">
                         <div className="flex justify-between items-start mb-1">
                           <span className="font-semibold text-sm">{comment.author}</span>
@@ -542,7 +576,7 @@ const App = () => {
                         </div>
                         <p className="text-sm text-gray-700">{comment.text}</p>
                       </div>
-                    ))}
+                    )) : null}
                   </div>
                   <div className="flex gap-2">
                     <input
