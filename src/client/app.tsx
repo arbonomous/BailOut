@@ -319,7 +319,7 @@ const App = () => {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4 shadow-lg">
-        <h1 className="text-2xl font-bold">BailStream</h1>
+        <h1 className="text-2xl font-bold">BailOut</h1>
         <p className="text-sm text-blue-100 mt-1">Real-time bail assistance platform</p>
       </div>
 
