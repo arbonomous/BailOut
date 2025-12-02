@@ -25,7 +25,9 @@
     "react-dom": "^19.1.1",
     "tailwindcss": "^4",
     "unstorage": "^1.16.1",
-    "zod": "^4.0.17"
+    "zod": "^4.0.17",
+    "cheerio": "^1.0.0",
+    "puppeteer": "^21.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

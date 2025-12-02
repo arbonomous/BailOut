@@ -1,170 +1,283 @@
 import React, { useState, useEffect } from 'react';
 import { Heart, MessageCircle, DollarSign, Clock, MapPin, Share2, Copy, Check, TrendingUp, Users } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { queryClient } from './rpc-client';
+
+// Helper to format time ago
+const formatTimeAgo = (dateString: string) => {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMins < 60) return `${diffMins} minutes ago`;
+  if (diffHours < 24) return `${diffHours} hours ago`;
+  return `${diffDays} days ago`;
+};
+
+// Helper to generate placeholder image
+const generatePlaceholderImage = (name: string) => {
+  const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='%23ddd' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='0.3em' fill='%23666' font-size='20'%3E${initials}%3C/text%3E%3C/svg%3E`;
+};
+
+// Helper to estimate bail amount (since Jailbase doesn't provide it)
+const estimateBail = (charges: string) => {
+  const lower = charges.toLowerCase();
+  if (lower.includes('felony') || lower.includes('assault') || lower.includes('weapon')) {
+    return Math.floor(Math.random() * 5000) + 5000; // $5k-$10k
+  }
+  if (lower.includes('dui') || lower.includes('dwi')) {
+    return Math.floor(Math.random() * 2000) + 1000; // $1k-$3k
+  }
+  if (lower.includes('warrant') || lower.includes('failure to appear')) {
+    return Math.floor(Math.random() * 3000) + 1000; // $1k-$4k
+  }
+  return Math.floor(Math.random() * 1500) + 250; // $250-$1750
+};
 
 const App = () => {
-  const [arrests, setArrests] = useState([]);
-  const [selectedArrest, setSelectedArrest] = useState(null);
-  const [comments, setComments] = useState({});
+  const [selectedArrest, setSelectedArrest] = useState<string | null>(null);
   const [newComment, setNewComment] = useState('');
-  const [shareModal, setShareModal] = useState(null);
+  const [shareModal, setShareModal] = useState<any>(null);
   const [copied, setCopied] = useState(false);
   const [donationAmount, setDonationAmount] = useState('');
-  const [showDonationModal, setShowDonationModal] = useState(null);
+  const [showDonationModal, setShowDonationModal] = useState<any>(null);
   const [filter, setFilter] = useState('all');
-  const [stats, setStats] = useState({
-    totalRaised: 45280,
-    peopleBailed: 127,
-    activeSupport: 1453
+  const reactQueryClient = useQueryClient();
+
+  // Live query for cases - updates in real-time
+  const { data: cases = [] } = useQuery(
+    queryClient.bailstream.live.list.experimental_liveOptions()
+  );
+
+  // Live query for stats - updates in real-time
+  const { data: stats } = useQuery(
+    queryClient.bailstream.live.stats.experimental_liveOptions()
+  );
+
+  // Load recent arrests and create cases on mount
+  // Try unified API first (with API key), then fallback to mock data
+  const { mutate: loadRecentArrests, isPending: isLoadingRecent, error: apiError } = useMutation(
+    queryClient.arrestApi.recent.mutationOptions()
+  );
+  
+  // Fallback to mock data if API fails
+  const { mutate: loadMockArrests } = useMutation(
+    queryClient.mockArrests.recent.mutationOptions()
+  );
+
+  const { mutate: createCase } = useMutation(
+    queryClient.bailstream.createCase.mutationOptions()
+  );
+
+  // Create demo cases as fallback
+  const createDemoCases = React.useCallback(() => {
+    const demoArrests = [
+      {
+        arrestId: 'demo-1',
+        name: 'John D.',
+        age: 28,
+        charges: 'Traffic violation - Suspended license',
+        location: 'Los Angeles, CA',
+        bail: 500,
+        story: 'Arrested during routine traffic stop. No prior record. Court date scheduled for next week.',
+        category: 'traffic',
+        image: generatePlaceholderImage('John D.'),
+        bookingDate: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+      },
+      {
+        arrestId: 'demo-2',
+        name: 'Sarah M.',
+        age: 34,
+        charges: 'Shoplifting - Misdemeanor',
+        location: 'Orange County, CA',
+        bail: 1000,
+        story: 'Allegedly took items worth $150 from local store. First offense. Single parent of two children.',
+        category: 'misdemeanor',
+        image: generatePlaceholderImage('Sarah M.'),
+        bookingDate: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+      },
+      {
+        arrestId: 'demo-3',
+        name: 'Michael R.',
+        age: 42,
+        charges: 'Public intoxication',
+        location: 'San Diego, CA',
+        bail: 250,
+        story: 'Found disoriented in public park. Medical evaluation conducted. No violent behavior.',
+        category: 'misdemeanor',
+        image: generatePlaceholderImage('Michael R.'),
+        bookingDate: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString(),
+      },
+    ];
+
+    demoArrests.forEach((arrest) => {
+      createCase(arrest);
+    });
+  }, [createCase]);
+
+  // Load recent arrests on mount
+  useEffect(() => {
+    // Only load if we don't have any cases yet
+    if (cases.length === 0) {
+      loadRecentArrests({ limit: 20 }, {
+        onSuccess: (data) => {
+          console.log('🔍 API Response:', { 
+            success: data.success, 
+            recordCount: data.records?.length || 0,
+            error: data.error,
+            provider: data.provider 
+          });
+          
+          if (data.success && data.records && data.records.length > 0) {
+            console.log('✅ Using real arrest data from', data.provider);
+            // Create cases from real arrests
+            data.records.forEach((record: any) => {
+              createCase({
+                arrestId: record.id,
+                name: record.name,
+                age: record.age,
+                charges: record.charges,
+                location: `${record.county}, ${record.state}`,
+                bail: estimateBail(record.charges),
+                story: `Arrested on ${record.booking_date}. ${record.charges}.`,
+                category: record.charges.toLowerCase().includes('felony') ? 'felony' : 'misdemeanor',
+                image: record.mugshot || generatePlaceholderImage(record.name),
+                bookingDate: record.booking_date,
+              });
+            });
+          } else {
+            // If API failed or no records, try mock data
+            console.warn('⚠️ Arrest API returned no data, using mock data');
+            if (data.error) {
+              console.error('❌ API Error:', data.error);
+            }
+            loadMockArrests({ limit: 20 }, {
+              onSuccess: (mockData) => {
+                if (mockData.records && mockData.records.length > 0) {
+                  mockData.records.forEach((record: any) => {
+                    createCase({
+                      arrestId: record.id,
+                      name: record.name,
+                      age: record.age,
+                      charges: record.charges,
+                      location: `${record.county}, ${record.state}`,
+                      bail: estimateBail(record.charges),
+                      story: `Arrested on ${record.booking_date}. ${record.charges}.`,
+                      category: record.charges.toLowerCase().includes('felony') ? 'felony' : 'misdemeanor',
+                      image: record.mugshot || generatePlaceholderImage(record.name),
+                      bookingDate: record.booking_date,
+                    });
+                  });
+                }
+              },
+            });
+          }
+        },
+        onError: (error: any) => {
+          console.error('Failed to load arrests from JailBase:', error);
+          // Fallback to mock data
+          loadMockArrests({ limit: 20 }, {
+            onSuccess: (mockData) => {
+              if (mockData.records && mockData.records.length > 0) {
+                mockData.records.forEach((record: any) => {
+                  createCase({
+                    arrestId: record.id,
+                    name: record.name,
+                    age: record.age,
+                    charges: record.charges,
+                    location: `${record.county}, ${record.state}`,
+                    bail: estimateBail(record.charges),
+                    story: `Arrested on ${record.booking_date}. ${record.charges}.`,
+                    category: record.charges.toLowerCase().includes('felony') ? 'felony' : 'misdemeanor',
+                    image: record.mugshot || generatePlaceholderImage(record.name),
+                    bookingDate: record.booking_date,
+                  });
+                });
+              }
+            },
+          });
+        },
+      });
+    }
+  }, [cases.length, loadRecentArrests, loadMockArrests, createCase]);
+
+
+  // Mutations for interactions
+  const { mutate: likeCase } = useMutation(
+    queryClient.bailstream.likeCase.mutationOptions()
+  );
+
+  const { mutate: addDonation } = useMutation(
+    queryClient.bailstream.addDonation.mutationOptions()
+  );
+
+  const { mutate: addComment } = useMutation(
+    queryClient.bailstream.addComment.mutationOptions()
+  );
+
+  // Query comments for selected case
+  const { data: comments = [] } = useQuery({
+    ...queryClient.bailstream.getComments.queryOptions(selectedArrest || ''),
+    enabled: !!selectedArrest,
   });
 
-  useEffect(() => {
-    const mockArrests = [
-      {
-        id: 1,
-        name: "John D.",
-        age: 28,
-        charges: "Traffic violation - Suspended license",
-        location: "Downtown Precinct",
-        arrestTime: "2 hours ago",
-        bail: 500,
-        raised: 125,
-        supporters: 8,
-        story: "Arrested during routine traffic stop. No prior record. Court date scheduled for next week.",
-        likes: 12,
-        trending: true,
-        category: 'traffic',
-        image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='%23ddd' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='0.3em' fill='%23666' font-size='20'%3EJ.D.%3C/text%3E%3C/svg%3E"
-      },
-      {
-        id: 2,
-        name: "Sarah M.",
-        age: 34,
-        charges: "Shoplifting - Misdemeanor",
-        location: "East Side Station",
-        arrestTime: "5 hours ago",
-        bail: 1000,
-        raised: 780,
-        supporters: 23,
-        story: "Allegedly took items worth $150 from local store. First offense. Single parent of two children.",
-        likes: 34,
-        trending: true,
-        category: 'misdemeanor',
-        image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='%23ddd' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='0.3em' fill='%23666' font-size='20'%3ES.M.%3C/text%3E%3C/svg%3E"
-      },
-      {
-        id: 3,
-        name: "Michael R.",
-        age: 42,
-        charges: "Public intoxication",
-        location: "Central Booking",
-        arrestTime: "8 hours ago",
-        bail: 250,
-        raised: 250,
-        supporters: 12,
-        story: "Found disoriented in public park. Medical evaluation conducted. No violent behavior.",
-        likes: 8,
-        trending: false,
-        category: 'misdemeanor',
-        fullyFunded: true,
-        image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='%23ddd' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='0.3em' fill='%23666' font-size='20'%3EM.R.%3C/text%3E%3C/svg%3E"
-      },
-      {
-        id: 4,
-        name: "Lisa K.",
-        age: 29,
-        charges: "Missed court appearance",
-        location: "County Jail",
-        arrestTime: "12 hours ago",
-        bail: 2500,
-        raised: 340,
-        supporters: 15,
-        story: "Bench warrant issued for missed court date. Mother of three. Lost job last month.",
-        likes: 45,
-        trending: true,
-        category: 'warrant',
-        image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='%23ddd' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dy='0.3em' fill='%23666' font-size='20'%3EL.K.%3C/text%3E%3C/svg%3E"
-      }
-    ];
-    setArrests(mockArrests);
-    
-    const initialComments = {};
-    mockArrests.forEach(arrest => {
-      initialComments[arrest.id] = [
-        { id: 1, author: "Community Member", text: "Hope everything works out", time: "1h ago" }
-      ];
-    });
-    setComments(initialComments);
-  }, []);
-
-  const handleLike = (id) => {
-    setArrests(arrests.map(arrest => 
-      arrest.id === id ? { ...arrest, likes: arrest.likes + 1 } : arrest
-    ));
+  const handleLike = (caseId: string) => {
+    likeCase(caseId);
   };
 
-  const handleComment = (arrestId) => {
+  const handleComment = (caseId: string) => {
     if (!newComment.trim()) return;
     
-    const comment = {
-      id: Date.now(),
+    addComment({
+      caseId,
       author: "Anonymous User",
       text: newComment,
-      time: "Just now"
-    };
-    
-    setComments({
-      ...comments,
-      [arrestId]: [...(comments[arrestId] || []), comment]
+    }, {
+      onSuccess: () => {
+        setNewComment('');
+        // Refetch comments to show the new one
+        reactQueryClient.invalidateQueries({
+          queryKey: queryClient.bailstream.getComments.queryKey(caseId),
+        });
+      },
     });
-    setNewComment('');
   };
 
-  const handleDonation = (arrest) => {
-    if (!donationAmount || isNaN(donationAmount)) {
+  const handleDonation = (case_: any) => {
+    if (!donationAmount || isNaN(parseFloat(donationAmount))) {
       alert('Please enter a valid amount');
       return;
     }
 
     const amount = parseFloat(donationAmount);
-    const platformFee = amount * 0.10;
-    const netAmount = amount - platformFee;
-
-    alert(
-      `Donation processed!\n\n` +
-      `Total: $${amount.toFixed(2)}\n` +
-      `Platform fee (10%): $${platformFee.toFixed(2)}\n` +
-      `To ${arrest.name}: $${netAmount.toFixed(2)}\n\n` +
-      `Thank you for your support!`
-    );
-
-    setArrests(arrests.map(a => 
-      a.id === arrest.id 
-        ? { 
-            ...a, 
-            raised: a.raised + netAmount,
-            supporters: a.supporters + 1,
-            fullyFunded: (a.raised + netAmount) >= a.bail
-          } 
-        : a
-    ));
-
-    setStats({
-      ...stats,
-      totalRaised: stats.totalRaised + netAmount,
-      activeSupport: stats.activeSupport + 1
+    
+    addDonation({
+      caseId: case_.id,
+      amount,
+      donorName: "Anonymous Donor",
+    }, {
+      onSuccess: () => {
+        setDonationAmount('');
+        setShowDonationModal(null);
+        alert('Thank you for your contribution!');
+      },
+      onError: (error: any) => {
+        alert(`Error: ${error.message}`);
+      },
     });
-
-    setDonationAmount('');
-    setShowDonationModal(null);
   };
 
-  const getShareUrl = (arrest) => {
-    return `${window.location.origin}/?arrest=${arrest.id}`;
+  const getShareUrl = (case_: any) => {
+    return `${window.location.origin}/?case=${case_.id}`;
   };
 
-  const handleShare = (arrest, platform) => {
-    const url = getShareUrl(arrest);
-    const text = `Help ${arrest.name} - ${arrest.charges}. $${arrest.raised} of $${arrest.bail} raised.`;
+  const handleShare = (case_: any, platform: string) => {
+    const url = getShareUrl(case_);
+    const text = `Help ${case_.name} - ${case_.charges}. $${case_.raised.toFixed(0)} of $${case_.bail} raised.`;
     
     switch(platform) {
       case 'copy':
@@ -184,16 +297,22 @@ const App = () => {
     }
   };
 
-  const filteredArrests = arrests.filter(arrest => {
+  // Determine trending cases (cases with most activity)
+  const casesWithTrending = cases.map(case_ => ({
+    ...case_,
+    trending: case_.likes > 10 || case_.supporters > 15,
+  }));
+
+  const filteredCases = casesWithTrending.filter(case_ => {
     if (filter === 'all') return true;
-    if (filter === 'trending') return arrest.trending;
-    if (filter === 'needsHelp') return arrest.raised < arrest.bail;
-    if (filter === 'fullyFunded') return arrest.fullyFunded;
+    if (filter === 'trending') return case_.trending;
+    if (filter === 'needsHelp') return case_.raised < case_.bail;
+    if (filter === 'fullyFunded') return case_.fullyFunded;
     return true;
   });
 
-  const calculateProgress = (arrest) => {
-    return Math.min((arrest.raised / arrest.bail) * 100, 100);
+  const calculateProgress = (case_: any) => {
+    return Math.min((case_.raised / case_.bail) * 100, 100);
   };
 
   return (
@@ -215,15 +334,21 @@ const App = () => {
         <div className="max-w-2xl mx-auto p-4">
           <div className="grid grid-cols-3 gap-4 text-center">
             <div>
-              <div className="text-2xl font-bold text-green-600">${stats.totalRaised.toLocaleString()}</div>
+              <div className="text-2xl font-bold text-green-600">
+                ${stats?.totalRaised?.toLocaleString() || '0'}
+              </div>
               <div className="text-xs text-gray-600">Total Raised</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-blue-600">{stats.peopleBailed}</div>
+              <div className="text-2xl font-bold text-blue-600">
+                {stats?.peopleBailed || 0}
+              </div>
               <div className="text-xs text-gray-600">People Bailed</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-purple-600">{stats.activeSupport}</div>
+              <div className="text-2xl font-bold text-purple-600">
+                {stats?.activeSupport || 0}
+              </div>
               <div className="text-xs text-gray-600">Active Supporters</div>
             </div>
           </div>
@@ -271,17 +396,45 @@ const App = () => {
         </div>
       </div>
 
+      {/* Info Message */}
+      {cases.length > 0 && (
+        <div className="max-w-2xl mx-auto p-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+            <p className="text-sm text-blue-800">
+              <strong>Note:</strong> Currently using mock arrest data. To use real data, configure a public arrest records API 
+              (like JailBase, ArrestAPI, or DataDoesIt) in the backend.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Loading State */}
+      {isLoadingRecent && cases.length === 0 && (
+        <div className="max-w-2xl mx-auto p-4">
+          <div className="text-center py-8">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+            <p className="mt-2 text-gray-600">Loading recent arrests...</p>
+          </div>
+        </div>
+      )}
+
       {/* Feed */}
       <div className="max-w-2xl mx-auto p-4 space-y-4">
-        {filteredArrests.map((arrest) => (
-          <div key={arrest.id} className="bg-white rounded-lg shadow-md overflow-hidden">
-            {arrest.trending && (
+        {filteredCases.length === 0 && !isLoadingRecent && (
+          <div className="text-center py-8 text-gray-500">
+            No cases found. Recent arrests will appear here automatically.
+          </div>
+        )}
+        
+        {filteredCases.map((case_) => (
+          <div key={case_.id} className="bg-white rounded-lg shadow-md overflow-hidden">
+            {case_.trending && (
               <div className="bg-gradient-to-r from-orange-500 to-red-500 text-white px-3 py-1 text-xs font-bold flex items-center gap-1">
                 <TrendingUp size={14} />
                 TRENDING NOW
               </div>
             )}
-            {arrest.fullyFunded && (
+            {case_.fullyFunded && (
               <div className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-3 py-1 text-xs font-bold">
                 ✓ FULLY FUNDED - Processing Release
               </div>
@@ -290,70 +443,74 @@ const App = () => {
             <div className="p-4">
               <div className="flex gap-4">
                 <img 
-                  src={arrest.image} 
+                  src={case_.image || generatePlaceholderImage(case_.name)} 
                   alt="Booking photo"
                   className="w-24 h-24 rounded object-cover"
                 />
                 <div className="flex-1">
-                  <h3 className="font-bold text-lg">{arrest.name}, {arrest.age}</h3>
-                  <p className="text-sm text-red-600 font-semibold">{arrest.charges}</p>
+                  <h3 className="font-bold text-lg">
+                    {case_.name}{case_.age ? `, ${case_.age}` : ''}
+                  </h3>
+                  <p className="text-sm text-red-600 font-semibold">{case_.charges}</p>
                   <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
                     <span className="flex items-center gap-1">
                       <MapPin size={14} />
-                      {arrest.location}
+                      {case_.location}
                     </span>
                     <span className="flex items-center gap-1">
                       <Clock size={14} />
-                      {arrest.arrestTime}
+                      {formatTimeAgo(case_.arrestTime)}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-4 p-3 bg-gray-50 rounded">
-                <p className="text-sm text-gray-700">{arrest.story}</p>
-              </div>
+              {case_.story && (
+                <div className="mt-4 p-3 bg-gray-50 rounded">
+                  <p className="text-sm text-gray-700">{case_.story}</p>
+                </div>
+              )}
 
               {/* Funding Progress */}
               <div className="mt-4">
                 <div className="flex justify-between text-sm mb-2">
                   <span className="font-semibold text-gray-700">
-                    ${arrest.raised.toFixed(0)} raised
+                    ${case_.raised.toFixed(0)} raised
                   </span>
                   <span className="text-gray-500">
-                    Goal: ${arrest.bail}
+                    Goal: ${case_.bail}
                   </span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
                   <div 
                     className="bg-gradient-to-r from-green-500 to-emerald-500 h-full transition-all duration-500"
-                    style={{ width: `${calculateProgress(arrest)}%` }}
+                    style={{ width: `${calculateProgress(case_)}%` }}
                   ></div>
                 </div>
                 <div className="flex items-center gap-1 mt-2 text-sm text-gray-600">
                   <Users size={14} />
-                  <span>{arrest.supporters} supporters</span>
+                  <span>{case_.supporters} supporters</span>
                 </div>
               </div>
 
               {/* Actions */}
               <div className="flex gap-2 mt-4 border-t pt-4">
                 <button
-                  onClick={() => handleLike(arrest.id)}
+                  onClick={() => handleLike(case_.id)}
                   className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100 rounded transition"
                 >
                   <Heart size={18} className="text-red-500" />
-                  <span>{arrest.likes}</span>
+                  <span>{case_.likes}</span>
                 </button>
                 <button
-                  onClick={() => setSelectedArrest(selectedArrest === arrest.id ? null : arrest.id)}
+                  onClick={() => setSelectedArrest(selectedArrest === case_.id ? null : case_.id)}
                   className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100 rounded transition"
                 >
                   <MessageCircle size={18} className="text-blue-500" />
-                  <span>{comments[arrest.id]?.length || 0}</span>
+                  <span>{comments.length}</span>
                 </button>
                 <button
-                  onClick={() => setShareModal(arrest)}
+                  onClick={() => setShareModal(case_)}
                   className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100 rounded transition"
                 >
                   <Share2 size={18} className="text-purple-500" />
@@ -364,24 +521,24 @@ const App = () => {
               {/* Donation Button */}
               <div className="mt-3">
                 <button
-                  onClick={() => setShowDonationModal(arrest)}
-                  className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-4 py-3 rounded-lg font-bold transition flex items-center justify-center gap-2 shadow-lg"
-                  disabled={arrest.fullyFunded}
+                  onClick={() => setShowDonationModal(case_)}
+                  className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-4 py-3 rounded-lg font-bold transition flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={case_.fullyFunded}
                 >
                   <DollarSign size={20} />
-                  {arrest.fullyFunded ? 'Fully Funded!' : 'Contribute Now'}
+                  {case_.fullyFunded ? 'Fully Funded!' : 'Contribute Now'}
                 </button>
               </div>
 
               {/* Comments Section */}
-              {selectedArrest === arrest.id && (
+              {selectedArrest === case_.id && (
                 <div className="mt-4 border-t pt-4">
                   <div className="space-y-3 mb-4">
-                    {comments[arrest.id]?.map((comment) => (
+                    {comments.map((comment: any) => (
                       <div key={comment.id} className="bg-gray-50 p-3 rounded">
                         <div className="flex justify-between items-start mb-1">
                           <span className="font-semibold text-sm">{comment.author}</span>
-                          <span className="text-xs text-gray-500">{comment.time}</span>
+                          <span className="text-xs text-gray-500">{comment.time || formatTimeAgo(comment.createdAt)}</span>
                         </div>
                         <p className="text-sm text-gray-700">{comment.text}</p>
                       </div>
@@ -394,10 +551,10 @@ const App = () => {
                       onChange={(e) => setNewComment(e.target.value)}
                       placeholder="Leave a supportive comment..."
                       className="flex-1 px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      onKeyPress={(e) => e.key === 'Enter' && handleComment(arrest.id)}
+                      onKeyPress={(e) => e.key === 'Enter' && handleComment(case_.id)}
                     />
                     <button
-                      onClick={() => handleComment(arrest.id)}
+                      onClick={() => handleComment(case_.id)}
                       className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
                     >
                       Post
@@ -466,7 +623,9 @@ const App = () => {
             <h3 className="text-xl font-bold mb-4">Support {showDonationModal.name}</h3>
             
             <div className="mb-4 p-3 bg-blue-50 rounded">
-              <p className="text-sm text-gray-700 mb-2">{showDonationModal.story}</p>
+              {showDonationModal.story && (
+                <p className="text-sm text-gray-700 mb-2">{showDonationModal.story}</p>
+              )}
               <p className="font-semibold text-blue-600">Bail: ${showDonationModal.bail}</p>
               <p className="text-sm text-gray-600">Raised: ${showDonationModal.raised.toFixed(0)}</p>
             </div>
@@ -496,7 +655,7 @@ const App = () => {
               </div>
             </div>
 
-            {donationAmount && !isNaN(donationAmount) && (
+            {donationAmount && !isNaN(parseFloat(donationAmount)) && (
               <div className="mb-4 p-3 bg-gray-50 rounded text-sm">
                 <div className="flex justify-between mb-1">
                   <span>Your contribution:</span>

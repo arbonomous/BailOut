@@ -12,21 +12,21 @@ export function JailbaseSearch() {
   const [searchParams, setSearchParams] = useState<SearchFormData>({});
   const [showRecent, setShowRecent] = useState(true);
 
-  // Mutation for searching arrests
+  // Mutation for searching arrests - using mock API
   const { 
     mutate: searchArrests, 
     data: searchData, 
     isPending: isSearching,
     error: searchError
-  } = useMutation(queryClient.jailbase.search.mutationOptions());
+  } = useMutation(queryClient.mockArrests.search.mutationOptions());
 
-  // Mutation for getting recent arrests
+  // Mutation for getting recent arrests - using mock API
   const { 
     mutate: getRecentArrests, 
     data: recentData, 
     isPending: isLoadingRecent,
     error: recentError
-  } = useMutation(queryClient.jailbase.recent.mutationOptions());
+  } = useMutation(queryClient.mockArrests.recent.mutationOptions());
 
   const handleSearch = (formData: SearchFormData) => {
     searchArrests({

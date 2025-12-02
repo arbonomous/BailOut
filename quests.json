@@ -1,7 +1,7 @@
 {
-  "name": "BailStream",
   "icon": {
     "background": "conic-gradient(from 42deg at 50% 50%, #fe453a, #ff9502)",
-    "lucide": "user-lock"
-  }
+    "lucide": "minus-circle"
+  },
+  "name": "BailOut"
 }

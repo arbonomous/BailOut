@@ -1,0 +1,13 @@
+🚀 Quick Start: RapidAPI Jailbase Setup
+
+1. Go to: https://rapidapi.com
+2. Sign up (free account)
+3. Search for "jailbase"
+4. Subscribe to the FREE plan
+5. Copy your API key (X-RapidAPI-Key)
+6. Add to .env file:
+   RAPIDAPI_KEY=paste_your_key_here
+7. Restart dev server
+8. Refresh browser - real data appears!
+
+📖 Full guide: RAPIDAPI_SETUP.md
