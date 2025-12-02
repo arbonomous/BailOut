@@ -88,7 +88,7 @@ const App = () => {
     setArrests(mockArrests);
     
     const initialComments = {};
-    mockArrests.forEach(arrest =&gt; {
+    mockArrests.forEach(arrest => {
       initialComments[arrest.id] = [
         { id: 1, author: "Community Member", text: "Hope everything works out", time: "1h ago" }
       ];
@@ -96,13 +96,13 @@ const App = () => {
     setComments(initialComments);
   }, []);
 
-  const handleLike = (id) =&gt; {
-    setArrests(arrests.map(arrest =&gt; 
+  const handleLike = (id) => {
+    setArrests(arrests.map(arrest => 
       arrest.id === id ? { ...arrest, likes: arrest.likes + 1 } : arrest
     ));
   };
 
-  const handleComment = (arrestId) =&gt; {
+  const handleComment = (arrestId) => {
     if (!newComment.trim()) return;
     
     const comment = {
@@ -119,7 +119,7 @@ const App = () => {
     setNewComment('');
   };
 
-  const handleDonation = (arrest) =&gt; {
+  const handleDonation = (arrest) => {
     if (!donationAmount || isNaN(donationAmount)) {
       alert('Please enter a valid amount');
       return;
@@ -137,13 +137,13 @@ const App = () => {
       `Thank you for your support!`
     );
 
-    setArrests(arrests.map(a =&gt; 
+    setArrests(arrests.map(a => 
       a.id === arrest.id 
         ? { 
             ...a, 
             raised: a.raised + netAmount,
             supporters: a.supporters + 1,
-            fullyFunded: (a.raised + netAmount) &gt;= a.bail
+            fullyFunded: (a.raised + netAmount) >= a.bail
           } 
         : a
     ));
@@ -158,11 +158,11 @@ const App = () => {
     setShowDonationModal(null);
   };
 
-  const getShareUrl = (arrest) =&gt; {
+  const getShareUrl = (arrest) => {
     return `${window.location.origin}/?arrest=${arrest.id}`;
   };
 
-  const handleShare = (arrest, platform) =&gt; {
+  const handleShare = (arrest, platform) => {
     const url = getShareUrl(arrest);
     const text = `Help ${arrest.name} - ${arrest.charges}. $${arrest.raised} of $${arrest.bail} raised.`;
     
@@ -170,10 +170,10 @@ const App = () => {
       case 'copy':
         navigator.clipboard.writeText(url);
         setCopied(true);
-        setTimeout(() =&gt; setCopied(false), 2000);
+        setTimeout(() => setCopied(false), 2000);
         break;
       case 'twitter':
-        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&amp;url=${encodeURIComponent(url)}`);
+        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`);
         break;
       case 'facebook':
         window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`);
@@ -184,366 +184,366 @@ const App = () => {
     }
   };
 
-  const filteredArrests = arrests.filter(arrest =&gt; {
+  const filteredArrests = arrests.filter(arrest => {
     if (filter === 'all') return true;
     if (filter === 'trending') return arrest.trending;
-    if (filter === 'needsHelp') return arrest.raised &lt; arrest.bail;
+    if (filter === 'needsHelp') return arrest.raised < arrest.bail;
     if (filter === 'fullyFunded') return arrest.fullyFunded;
     return true;
   });
 
-  const calculateProgress = (arrest) =&gt; {
+  const calculateProgress = (arrest) => {
     return Math.min((arrest.raised / arrest.bail) * 100, 100);
   };
 
   return (
-    &lt;div className="min-h-screen bg-gray-50"&gt;
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      &lt;div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4 shadow-lg"&gt;
-        &lt;h1 className="text-2xl font-bold"&gt;BailStream&lt;/h1&gt;
-        &lt;p className="text-sm text-blue-100 mt-1"&gt;Real-time bail assistance platform&lt;/p&gt;
-      &lt;/div&gt;
+      <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4 shadow-lg">
+        <h1 className="text-2xl font-bold">BailStream</h1>
+        <p className="text-sm text-blue-100 mt-1">Real-time bail assistance platform</p>
+      </div>
 
       {/* Live indicator */}
-      &lt;div className="bg-red-500 text-white px-4 py-2 flex items-center gap-2"&gt;
-        &lt;div className="w-3 h-3 bg-white rounded-full animate-pulse"&gt;&lt;/div&gt;
-        &lt;span className="font-semibold"&gt;LIVE FEED&lt;/span&gt;
-      &lt;/div&gt;
+      <div className="bg-red-500 text-white px-4 py-2 flex items-center gap-2">
+        <div className="w-3 h-3 bg-white rounded-full animate-pulse"></div>
+        <span className="font-semibold">LIVE FEED</span>
+      </div>
 
       {/* Platform Stats */}
-      &lt;div className="bg-white border-b"&gt;
-        &lt;div className="max-w-2xl mx-auto p-4"&gt;
-          &lt;div className="grid grid-cols-3 gap-4 text-center"&gt;
-            &lt;div&gt;
-              &lt;div className="text-2xl font-bold text-green-600"&gt;${stats.totalRaised.toLocaleString()}&lt;/div&gt;
-              &lt;div className="text-xs text-gray-600"&gt;Total Raised&lt;/div&gt;
-            &lt;/div&gt;
-            &lt;div&gt;
-              &lt;div className="text-2xl font-bold text-blue-600"&gt;{stats.peopleBailed}&lt;/div&gt;
-              &lt;div className="text-xs text-gray-600"&gt;People Bailed&lt;/div&gt;
-            &lt;/div&gt;
-            &lt;div&gt;
-              &lt;div className="text-2xl font-bold text-purple-600"&gt;{stats.activeSupport}&lt;/div&gt;
-              &lt;div className="text-xs text-gray-600"&gt;Active Supporters&lt;/div&gt;
-            &lt;/div&gt;
-          &lt;/div&gt;
-        &lt;/div&gt;
-      &lt;/div&gt;
+      <div className="bg-white border-b">
+        <div className="max-w-2xl mx-auto p-4">
+          <div className="grid grid-cols-3 gap-4 text-center">
+            <div>
+              <div className="text-2xl font-bold text-green-600">${stats.totalRaised.toLocaleString()}</div>
+              <div className="text-xs text-gray-600">Total Raised</div>
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-blue-600">{stats.peopleBailed}</div>
+              <div className="text-xs text-gray-600">People Bailed</div>
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-purple-600">{stats.activeSupport}</div>
+              <div className="text-xs text-gray-600">Active Supporters</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Filters */}
-      &lt;div className="bg-white border-b sticky top-0 z-10 shadow-sm"&gt;
-        &lt;div className="max-w-2xl mx-auto p-3"&gt;
-          &lt;div className="flex gap-2 overflow-x-auto"&gt;
-            &lt;button
-              onClick={() =&gt; setFilter('all')}
+      <div className="bg-white border-b sticky top-0 z-10 shadow-sm">
+        <div className="max-w-2xl mx-auto p-3">
+          <div className="flex gap-2 overflow-x-auto">
+            <button
+              onClick={() => setFilter('all')}
               className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${
                 filter === 'all' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
               }`}
-            &gt;
+            >
               All Cases
-            &lt;/button&gt;
-            &lt;button
-              onClick={() =&gt; setFilter('trending')}
+            </button>
+            <button
+              onClick={() => setFilter('trending')}
               className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap flex items-center gap-1 ${
                 filter === 'trending' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
               }`}
-            &gt;
-              &lt;TrendingUp size={16} /&gt;
+            >
+              <TrendingUp size={16} />
               Trending
-            &lt;/button&gt;
-            &lt;button
-              onClick={() =&gt; setFilter('needsHelp')}
+            </button>
+            <button
+              onClick={() => setFilter('needsHelp')}
               className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${
                 filter === 'needsHelp' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
               }`}
-            &gt;
+            >
               Needs Help
-            &lt;/button&gt;
-            &lt;button
-              onClick={() =&gt; setFilter('fullyFunded')}
+            </button>
+            <button
+              onClick={() => setFilter('fullyFunded')}
               className={`px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap ${
                 filter === 'fullyFunded' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'
               }`}
-            &gt;
+            >
               Fully Funded
-            &lt;/button&gt;
-          &lt;/div&gt;
-        &lt;/div&gt;
-      &lt;/div&gt;
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* Feed */}
-      &lt;div className="max-w-2xl mx-auto p-4 space-y-4"&gt;
-        {filteredArrests.map((arrest) =&gt; (
-          &lt;div key={arrest.id} className="bg-white rounded-lg shadow-md overflow-hidden"&gt;
-            {arrest.trending &amp;&amp; (
-              &lt;div className="bg-gradient-to-r from-orange-500 to-red-500 text-white px-3 py-1 text-xs font-bold flex items-center gap-1"&gt;
-                &lt;TrendingUp size={14} /&gt;
+      <div className="max-w-2xl mx-auto p-4 space-y-4">
+        {filteredArrests.map((arrest) => (
+          <div key={arrest.id} className="bg-white rounded-lg shadow-md overflow-hidden">
+            {arrest.trending && (
+              <div className="bg-gradient-to-r from-orange-500 to-red-500 text-white px-3 py-1 text-xs font-bold flex items-center gap-1">
+                <TrendingUp size={14} />
                 TRENDING NOW
-              &lt;/div&gt;
+              </div>
             )}
-            {arrest.fullyFunded &amp;&amp; (
-              &lt;div className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-3 py-1 text-xs font-bold"&gt;
+            {arrest.fullyFunded && (
+              <div className="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-3 py-1 text-xs font-bold">
                 ✓ FULLY FUNDED - Processing Release
-              &lt;/div&gt;
+              </div>
             )}
             
-            &lt;div className="p-4"&gt;
-              &lt;div className="flex gap-4"&gt;
-                &lt;img 
+            <div className="p-4">
+              <div className="flex gap-4">
+                <img 
                   src={arrest.image} 
                   alt="Booking photo"
                   className="w-24 h-24 rounded object-cover"
-                /&gt;
-                &lt;div className="flex-1"&gt;
-                  &lt;h3 className="font-bold text-lg"&gt;{arrest.name}, {arrest.age}&lt;/h3&gt;
-                  &lt;p className="text-sm text-red-600 font-semibold"&gt;{arrest.charges}&lt;/p&gt;
-                  &lt;div className="flex items-center gap-4 mt-2 text-sm text-gray-600"&gt;
-                    &lt;span className="flex items-center gap-1"&gt;
-                      &lt;MapPin size={14} /&gt;
+                />
+                <div className="flex-1">
+                  <h3 className="font-bold text-lg">{arrest.name}, {arrest.age}</h3>
+                  <p className="text-sm text-red-600 font-semibold">{arrest.charges}</p>
+                  <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
+                    <span className="flex items-center gap-1">
+                      <MapPin size={14} />
                       {arrest.location}
-                    &lt;/span&gt;
-                    &lt;span className="flex items-center gap-1"&gt;
-                      &lt;Clock size={14} /&gt;
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Clock size={14} />
                       {arrest.arrestTime}
-                    &lt;/span&gt;
-                  &lt;/div&gt;
-                &lt;/div&gt;
-              &lt;/div&gt;
+                    </span>
+                  </div>
+                </div>
+              </div>
 
-              &lt;div className="mt-4 p-3 bg-gray-50 rounded"&gt;
-                &lt;p className="text-sm text-gray-700"&gt;{arrest.story}&lt;/p&gt;
-              &lt;/div&gt;
+              <div className="mt-4 p-3 bg-gray-50 rounded">
+                <p className="text-sm text-gray-700">{arrest.story}</p>
+              </div>
 
               {/* Funding Progress */}
-              &lt;div className="mt-4"&gt;
-                &lt;div className="flex justify-between text-sm mb-2"&gt;
-                  &lt;span className="font-semibold text-gray-700"&gt;
+              <div className="mt-4">
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="font-semibold text-gray-700">
                     ${arrest.raised.toFixed(0)} raised
-                  &lt;/span&gt;
-                  &lt;span className="text-gray-500"&gt;
+                  </span>
+                  <span className="text-gray-500">
                     Goal: ${arrest.bail}
-                  &lt;/span&gt;
-                &lt;/div&gt;
-                &lt;div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden"&gt;
-                  &lt;div 
+                  </span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                  <div 
                     className="bg-gradient-to-r from-green-500 to-emerald-500 h-full transition-all duration-500"
                     style={{ width: `${calculateProgress(arrest)}%` }}
-                  &gt;&lt;/div&gt;
-                &lt;/div&gt;
-                &lt;div className="flex items-center gap-1 mt-2 text-sm text-gray-600"&gt;
-                  &lt;Users size={14} /&gt;
-                  &lt;span&gt;{arrest.supporters} supporters&lt;/span&gt;
-                &lt;/div&gt;
-              &lt;/div&gt;
+                  ></div>
+                </div>
+                <div className="flex items-center gap-1 mt-2 text-sm text-gray-600">
+                  <Users size={14} />
+                  <span>{arrest.supporters} supporters</span>
+                </div>
+              </div>
 
               {/* Actions */}
-              &lt;div className="flex gap-2 mt-4 border-t pt-4"&gt;
-                &lt;button
-                  onClick={() =&gt; handleLike(arrest.id)}
+              <div className="flex gap-2 mt-4 border-t pt-4">
+                <button
+                  onClick={() => handleLike(arrest.id)}
                   className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100 rounded transition"
-                &gt;
-                  &lt;Heart size={18} className="text-red-500" /&gt;
-                  &lt;span&gt;{arrest.likes}&lt;/span&gt;
-                &lt;/button&gt;
-                &lt;button
-                  onClick={() =&gt; setSelectedArrest(selectedArrest === arrest.id ? null : arrest.id)}
+                >
+                  <Heart size={18} className="text-red-500" />
+                  <span>{arrest.likes}</span>
+                </button>
+                <button
+                  onClick={() => setSelectedArrest(selectedArrest === arrest.id ? null : arrest.id)}
                   className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100 rounded transition"
-                &gt;
-                  &lt;MessageCircle size={18} className="text-blue-500" /&gt;
-                  &lt;span&gt;{comments[arrest.id]?.length || 0}&lt;/span&gt;
-                &lt;/button&gt;
-                &lt;button
-                  onClick={() =&gt; setShareModal(arrest)}
+                >
+                  <MessageCircle size={18} className="text-blue-500" />
+                  <span>{comments[arrest.id]?.length || 0}</span>
+                </button>
+                <button
+                  onClick={() => setShareModal(arrest)}
                   className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100 rounded transition"
-                &gt;
-                  &lt;Share2 size={18} className="text-purple-500" /&gt;
-                  &lt;span&gt;Share&lt;/span&gt;
-                &lt;/button&gt;
-              &lt;/div&gt;
+                >
+                  <Share2 size={18} className="text-purple-500" />
+                  <span>Share</span>
+                </button>
+              </div>
 
               {/* Donation Button */}
-              &lt;div className="mt-3"&gt;
-                &lt;button
-                  onClick={() =&gt; setShowDonationModal(arrest)}
+              <div className="mt-3">
+                <button
+                  onClick={() => setShowDonationModal(arrest)}
                   className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-4 py-3 rounded-lg font-bold transition flex items-center justify-center gap-2 shadow-lg"
                   disabled={arrest.fullyFunded}
-                &gt;
-                  &lt;DollarSign size={20} /&gt;
+                >
+                  <DollarSign size={20} />
                   {arrest.fullyFunded ? 'Fully Funded!' : 'Contribute Now'}
-                &lt;/button&gt;
-              &lt;/div&gt;
+                </button>
+              </div>
 
               {/* Comments Section */}
-              {selectedArrest === arrest.id &amp;&amp; (
-                &lt;div className="mt-4 border-t pt-4"&gt;
-                  &lt;div className="space-y-3 mb-4"&gt;
-                    {comments[arrest.id]?.map((comment) =&gt; (
-                      &lt;div key={comment.id} className="bg-gray-50 p-3 rounded"&gt;
-                        &lt;div className="flex justify-between items-start mb-1"&gt;
-                          &lt;span className="font-semibold text-sm"&gt;{comment.author}&lt;/span&gt;
-                          &lt;span className="text-xs text-gray-500"&gt;{comment.time}&lt;/span&gt;
-                        &lt;/div&gt;
-                        &lt;p className="text-sm text-gray-700"&gt;{comment.text}&lt;/p&gt;
-                      &lt;/div&gt;
+              {selectedArrest === arrest.id && (
+                <div className="mt-4 border-t pt-4">
+                  <div className="space-y-3 mb-4">
+                    {comments[arrest.id]?.map((comment) => (
+                      <div key={comment.id} className="bg-gray-50 p-3 rounded">
+                        <div className="flex justify-between items-start mb-1">
+                          <span className="font-semibold text-sm">{comment.author}</span>
+                          <span className="text-xs text-gray-500">{comment.time}</span>
+                        </div>
+                        <p className="text-sm text-gray-700">{comment.text}</p>
+                      </div>
                     ))}
-                  &lt;/div&gt;
-                  &lt;div className="flex gap-2"&gt;
-                    &lt;input
+                  </div>
+                  <div className="flex gap-2">
+                    <input
                       type="text"
                       value={newComment}
-                      onChange={(e) =&gt; setNewComment(e.target.value)}
+                      onChange={(e) => setNewComment(e.target.value)}
                       placeholder="Leave a supportive comment..."
                       className="flex-1 px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      onKeyPress={(e) =&gt; e.key === 'Enter' &amp;&amp; handleComment(arrest.id)}
-                    /&gt;
-                    &lt;button
-                      onClick={() =&gt; handleComment(arrest.id)}
+                      onKeyPress={(e) => e.key === 'Enter' && handleComment(arrest.id)}
+                    />
+                    <button
+                      onClick={() => handleComment(arrest.id)}
                       className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
-                    &gt;
+                    >
                       Post
-                    &lt;/button&gt;
-                  &lt;/div&gt;
-                &lt;/div&gt;
+                    </button>
+                  </div>
+                </div>
               )}
-            &lt;/div&gt;
-          &lt;/div&gt;
+            </div>
+          </div>
         ))}
-      &lt;/div&gt;
+      </div>
 
       {/* Share Modal */}
-      {shareModal &amp;&amp; (
-        &lt;div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"&gt;
-          &lt;div className="bg-white rounded-lg p-6 max-w-md w-full"&gt;
-            &lt;h3 className="text-xl font-bold mb-4"&gt;Share {shareModal.name}'s Case&lt;/h3&gt;
+      {shareModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+            <h3 className="text-xl font-bold mb-4">Share {shareModal.name}'s Case</h3>
             
-            &lt;div className="space-y-3 mb-4"&gt;
-              &lt;button
-                onClick={() =&gt; handleShare(shareModal, 'twitter')}
+            <div className="space-y-3 mb-4">
+              <button
+                onClick={() => handleShare(shareModal, 'twitter')}
                 className="w-full bg-blue-400 hover:bg-blue-500 text-white px-4 py-3 rounded-lg font-semibold transition"
-              &gt;
+              >
                 Share on Twitter
-              &lt;/button&gt;
-              &lt;button
-                onClick={() =&gt; handleShare(shareModal, 'facebook')}
+              </button>
+              <button
+                onClick={() => handleShare(shareModal, 'facebook')}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-lg font-semibold transition"
-              &gt;
+              >
                 Share on Facebook
-              &lt;/button&gt;
-              &lt;button
-                onClick={() =&gt; handleShare(shareModal, 'whatsapp')}
+              </button>
+              <button
+                onClick={() => handleShare(shareModal, 'whatsapp')}
                 className="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-lg font-semibold transition"
-              &gt;
+              >
                 Share on WhatsApp
-              &lt;/button&gt;
-              &lt;button
-                onClick={() =&gt; handleShare(shareModal, 'copy')}
+              </button>
+              <button
+                onClick={() => handleShare(shareModal, 'copy')}
                 className="w-full bg-gray-600 hover:bg-gray-700 text-white px-4 py-3 rounded-lg font-semibold transition flex items-center justify-center gap-2"
-              &gt;
-                {copied ? &lt;Check size={18} /&gt; : &lt;Copy size={18} /&gt;}
+              >
+                {copied ? <Check size={18} /> : <Copy size={18} />}
                 {copied ? 'Link Copied!' : 'Copy Link'}
-              &lt;/button&gt;
-            &lt;/div&gt;
+              </button>
+            </div>
 
-            &lt;div className="text-xs text-gray-500 p-3 bg-gray-50 rounded mb-4"&gt;
-              &lt;strong&gt;Share URL:&lt;/strong&gt;&lt;br /&gt;
+            <div className="text-xs text-gray-500 p-3 bg-gray-50 rounded mb-4">
+              <strong>Share URL:</strong><br />
               {getShareUrl(shareModal)}
-            &lt;/div&gt;
+            </div>
 
-            &lt;button
-              onClick={() =&gt; setShareModal(null)}
+            <button
+              onClick={() => setShareModal(null)}
               className="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-semibold transition"
-            &gt;
+            >
               Close
-            &lt;/button&gt;
-          &lt;/div&gt;
-        &lt;/div&gt;
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Donation Modal */}
-      {showDonationModal &amp;&amp; (
-        &lt;div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"&gt;
-          &lt;div className="bg-white rounded-lg p-6 max-w-md w-full"&gt;
-            &lt;h3 className="text-xl font-bold mb-4"&gt;Support {showDonationModal.name}&lt;/h3&gt;
+      {showDonationModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+            <h3 className="text-xl font-bold mb-4">Support {showDonationModal.name}</h3>
             
-            &lt;div className="mb-4 p-3 bg-blue-50 rounded"&gt;
-              &lt;p className="text-sm text-gray-700 mb-2"&gt;{showDonationModal.story}&lt;/p&gt;
-              &lt;p className="font-semibold text-blue-600"&gt;Bail: ${showDonationModal.bail}&lt;/p&gt;
-              &lt;p className="text-sm text-gray-600"&gt;Raised: ${showDonationModal.raised.toFixed(0)}&lt;/p&gt;
-            &lt;/div&gt;
+            <div className="mb-4 p-3 bg-blue-50 rounded">
+              <p className="text-sm text-gray-700 mb-2">{showDonationModal.story}</p>
+              <p className="font-semibold text-blue-600">Bail: ${showDonationModal.bail}</p>
+              <p className="text-sm text-gray-600">Raised: ${showDonationModal.raised.toFixed(0)}</p>
+            </div>
 
-            &lt;div className="mb-4"&gt;
-              &lt;label className="block text-sm font-semibold mb-2"&gt;Contribution Amount&lt;/label&gt;
-              &lt;div className="relative"&gt;
-                &lt;span className="absolute left-3 top-3 text-gray-500 text-lg"&gt;$&lt;/span&gt;
-                &lt;input
+            <div className="mb-4">
+              <label className="block text-sm font-semibold mb-2">Contribution Amount</label>
+              <div className="relative">
+                <span className="absolute left-3 top-3 text-gray-500 text-lg">$</span>
+                <input
                   type="number"
                   value={donationAmount}
-                  onChange={(e) =&gt; setDonationAmount(e.target.value)}
+                  onChange={(e) => setDonationAmount(e.target.value)}
                   placeholder="0.00"
                   className="w-full pl-8 pr-3 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-lg"
-                /&gt;
-              &lt;/div&gt;
-              &lt;div className="flex gap-2 mt-2"&gt;
-                {[10, 25, 50, 100].map(amount =&gt; (
-                  &lt;button
+                />
+              </div>
+              <div className="flex gap-2 mt-2">
+                {[10, 25, 50, 100].map(amount => (
+                  <button
                     key={amount}
-                    onClick={() =&gt; setDonationAmount(amount.toString())}
+                    onClick={() => setDonationAmount(amount.toString())}
                     className="flex-1 bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded text-sm font-semibold transition"
-                  &gt;
+                  >
                     ${amount}
-                  &lt;/button&gt;
+                  </button>
                 ))}
-              &lt;/div&gt;
-            &lt;/div&gt;
+              </div>
+            </div>
 
-            {donationAmount &amp;&amp; !isNaN(donationAmount) &amp;&amp; (
-              &lt;div className="mb-4 p-3 bg-gray-50 rounded text-sm"&gt;
-                &lt;div className="flex justify-between mb-1"&gt;
-                  &lt;span&gt;Your contribution:&lt;/span&gt;
-                  &lt;span className="font-semibold"&gt;${parseFloat(donationAmount).toFixed(2)}&lt;/span&gt;
-                &lt;/div&gt;
-                &lt;div className="flex justify-between mb-1"&gt;
-                  &lt;span&gt;Platform fee (10%):&lt;/span&gt;
-                  &lt;span className="font-semibold"&gt;${(parseFloat(donationAmount) * 0.10).toFixed(2)}&lt;/span&gt;
-                &lt;/div&gt;
-                &lt;div className="flex justify-between border-t pt-1 mt-1"&gt;
-                  &lt;span className="font-bold"&gt;To {showDonationModal.name}:&lt;/span&gt;
-                  &lt;span className="font-bold text-green-600"&gt;${(parseFloat(donationAmount) * 0.90).toFixed(2)}&lt;/span&gt;
-                &lt;/div&gt;
-              &lt;/div&gt;
+            {donationAmount && !isNaN(donationAmount) && (
+              <div className="mb-4 p-3 bg-gray-50 rounded text-sm">
+                <div className="flex justify-between mb-1">
+                  <span>Your contribution:</span>
+                  <span className="font-semibold">${parseFloat(donationAmount).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between mb-1">
+                  <span>Platform fee (10%):</span>
+                  <span className="font-semibold">${(parseFloat(donationAmount) * 0.10).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between border-t pt-1 mt-1">
+                  <span className="font-bold">To {showDonationModal.name}:</span>
+                  <span className="font-bold text-green-600">${(parseFloat(donationAmount) * 0.90).toFixed(2)}</span>
+                </div>
+              </div>
             )}
 
-            &lt;button
-              onClick={() =&gt; handleDonation(showDonationModal)}
+            <button
+              onClick={() => handleDonation(showDonationModal)}
               className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-4 py-3 rounded-lg font-bold transition mb-2"
-            &gt;
+            >
               Contribute Now
-            &lt;/button&gt;
-            &lt;button
-              onClick={() =&gt; {
+            </button>
+            <button
+              onClick={() => {
                 setShowDonationModal(null);
                 setDonationAmount('');
               }}
               className="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-semibold transition"
-            &gt;
+            >
               Cancel
-            &lt;/button&gt;
-          &lt;/div&gt;
-        &lt;/div&gt;
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Disclaimer */}
-      &lt;div className="max-w-2xl mx-auto p-4 mt-8 mb-8"&gt;
-        &lt;div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4"&gt;
-          &lt;p className="text-xs text-gray-600"&gt;
-            &lt;strong&gt;Important:&lt;/strong&gt; All individuals are presumed innocent until proven guilty. 
+      <div className="max-w-2xl mx-auto p-4 mt-8 mb-8">
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+          <p className="text-xs text-gray-600">
+            <strong>Important:</strong> All individuals are presumed innocent until proven guilty. 
             10% platform fee applies to all contributions. Funds are held securely and released to verified bail bond services. 
             This is a demonstration app.
-          &lt;/p&gt;
-        &lt;/div&gt;
-      &lt;/div&gt;
-    &lt;/div&gt;
+          </p>
+        </div>
+      </div>
+    </div>
   );
 };
 
-export default App;;
+export default App;
