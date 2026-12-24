@@ -1,7 +1,7 @@
-import { call, os } from "@orpc/server";
+import { os } from "@orpc/server";
 import { z } from "zod";
 
-// Mock arrest data for demonstration
+// Mock arrest data for demonstration - Expanded with more realistic cases
 const mockArrestRecords = [
   {
     id: 'mock-1',
@@ -52,6 +52,56 @@ const mockArrestRecords = [
     state: 'Georgia',
     booking_date: new Date(Date.now() - 15 * 60 * 60 * 1000).toISOString(),
     story: 'Handyman struggling with medical debt. Missed court dates due to inability to pay mounting fines.'
+  },
+  {
+    id: 'mock-6',
+    name: 'Sarah L.',
+    age: 28,
+    charges: 'Marijuana possession - Misdemeanor',
+    county: 'Harris',
+    state: 'Texas',
+    booking_date: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
+    story: 'Single mother arrested for small amount of cannabis. Works two jobs to support her children.'
+  },
+  {
+    id: 'mock-7',
+    name: 'James K.',
+    age: 34,
+    charges: 'Disorderly conduct',
+    county: 'Miami-Dade',
+    state: 'Florida',
+    booking_date: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+    story: 'Veteran experiencing PTSD episode. Needs mental health support, not jail time.'
+  },
+  {
+    id: 'mock-8',
+    name: 'Maria G.',
+    age: 29,
+    charges: 'Failure to appear - Traffic violation',
+    county: 'Cook',
+    state: 'Illinois',
+    booking_date: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+    story: 'Missed court date due to childcare emergency. First-time offense, no prior record.'
+  },
+  {
+    id: 'mock-9',
+    name: 'Robert H.',
+    age: 42,
+    charges: 'Public intoxication',
+    county: 'King',
+    state: 'Washington',
+    booking_date: new Date(Date.now() - 7 * 60 * 60 * 1000).toISOString(),
+    story: 'Homeless individual seeking shelter. Needs housing assistance, not incarceration.'
+  },
+  {
+    id: 'mock-10',
+    name: 'Jennifer W.',
+    age: 25,
+    charges: 'Shoplifting - Necessity items',
+    county: 'Los Angeles',
+    state: 'California',
+    booking_date: new Date(Date.now() - 10 * 60 * 60 * 1000).toISOString(),
+    story: 'College student struggling with food insecurity. Took groceries to feed herself.'
   }
 ];
 

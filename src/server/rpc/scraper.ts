@@ -1,13 +1,14 @@
 import { os } from "@orpc/server";
 import { z } from "zod";
+import { logger } from "../utils/logger";
 
 // Lazy load cheerio when needed
 async function loadCheerio() {
   try {
     const cheerioModule = await import("cheerio");
-    return cheerioModule.default || cheerioModule;
-  } catch (error) {
-    console.warn("Cheerio not installed. Install with: pnpm install cheerio");
+    return cheerioModule;
+  } catch {
+    logger.warn("Cheerio not installed. Install with: pnpm install cheerio");
     return null;
   }
 }
@@ -138,8 +139,8 @@ async function parseOrangeCountyCA(html: string): Promise<ArrestRecord[]> {
   const records: ArrestRecord[] = [];
   
   // Orange County uses a table structure
-  $('table tbody tr').each((index, element) => {
-    const $row = $(element);
+  $('table tbody tr').each((_i: number, el: unknown) => {
+    const $row = $(el);
     const name = $row.find('td:nth-child(2)').text().trim();
     const bookingDate = $row.find('td:nth-child(3)').text().trim();
     const charges = $row.find('td:nth-child(4)').text().trim();
@@ -147,7 +148,7 @@ async function parseOrangeCountyCA(html: string): Promise<ArrestRecord[]> {
     
     if (name && bookingDate) {
       records.push({
-        id: `oc-ca-${index}-${Date.now()}`,
+        id: `oc-ca-${_i}-${Date.now()}`,
         name,
         booking_date: bookingDate,
         charges: charges || 'Not specified',
@@ -247,20 +248,20 @@ async function parseEllisCountyTX(html: string): Promise<ArrestRecord[]> {
   
   // Fallback: Try to find list items or paragraphs with names
   if (records.length === 0) {
-    $('li, p').each((index, element) => {
-      const text = $(element).text().trim();
+    $('li, p').each((_i: number, el: unknown) => {
+      const text = $(el).text().trim();
       const nameMatch = text.match(/([A-Z][a-z]+,?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)/);
       
       if (nameMatch && text.length > 10 && text.length < 200) {
         records.push({
-          id: `ellis-tx-fallback-${index}-${Date.now()}`,
+            id: `ellis-tx-fallback-${_i}-${Date.now()}`,
           name: nameMatch[1].replace(/,/g, '').trim(),
           booking_date: new Date().toLocaleDateString(),
           charges: text.replace(nameMatch[1], '').trim() || 'Not specified',
           agency: 'Ellis County Sheriff',
           county: 'Ellis',
           state: 'TX',
-          source_id: index + 4000,
+          source_id: _i + 4000,
           source_url: 'https://hayspost.com',
         });
       }
@@ -350,9 +351,9 @@ async function parseGenericTable(html: string, county: string, state: string): P
   const records: ArrestRecord[] = [];
   
   // Try to find any table with booking/arrest data
-  $('table').each((tableIndex, table) => {
-    $(table).find('tr').slice(1).each((rowIndex, row) => {
-      const $row = $(row);
+  $('table').each((_ti: number, tbl: unknown) => {
+    $(tbl).find('tr').slice(1).each((_ri: number, rw: unknown) => {
+      const $row = $(rw);
       const cells = $row.find('td');
       
       if (cells.length >= 3) {
@@ -362,14 +363,14 @@ async function parseGenericTable(html: string, county: string, state: string): P
         
         if (name && date) {
           records.push({
-            id: `${county.toLowerCase()}-${state.toLowerCase()}-${tableIndex}-${rowIndex}-${Date.now()}`,
+            id: `${county.toLowerCase()}-${state.toLowerCase()}-${_ti}-${_ri}-${Date.now()}`,
             name,
             booking_date: date,
             charges: charges || 'Not specified',
             agency: `${county} County Sheriff`,
             county,
             state,
-            source_id: tableIndex + 100,
+            source_id: _ti + 100,
           });
         }
       }
@@ -377,6 +378,60 @@ async function parseGenericTable(html: string, county: string, state: string): P
   });
   
   return records;
+}
+
+async function scrapeCountyRecords(limit: number, stateFilter?: string, countyFilter?: string): Promise<ArrestRecord[]> {
+  const allRecords: ArrestRecord[] = [];
+
+  // 1. Try to load configured county scrapers
+  if (Object.keys(countyConfigs).length > 0) {
+    for (const [key, config] of Object.entries(countyConfigs)) {
+      if (stateFilter && config.state !== stateFilter) continue;
+      if (countyFilter && !config.name.toLowerCase().includes(countyFilter.toLowerCase())) continue;
+
+      try {
+        console.log(`[Scraper] Attempting to scrape ${config.name}, ${config.state} from ${config.url}...`);
+        let html: string;
+        try {
+          html = await scrapeWithRateLimit(config.url, 2000, true);
+          console.log(`[Scraper] ✅ Got HTML with Puppeteer (${html.length} chars)`);
+        } catch {
+          console.log(`[Scraper] Puppeteer not available or failed, using basic fetch...`);
+          html = await scrapeWithRateLimit(config.url, 2000, false);
+          console.log(`[Scraper] ✅ Got HTML with basic fetch (${html.length} chars)`);
+        }
+
+        const htmlPreview = html.substring(0, 500);
+        console.log(`[Scraper] HTML preview (first 500 chars): ${htmlPreview}...`);
+
+        const records = await config.parser(html);
+        console.log(`[Scraper] Parsed ${records.length} records from ${config.name}`);
+
+        if (records.length > 0) {
+          allRecords.push(...records);
+          console.log(`[Scraper] ✅ Successfully scraped ${records.length} records from ${config.name}`);
+        } else {
+          console.log(`[Scraper] ⚠️  No records found in ${config.name} HTML (may require JavaScript or have different structure)`);
+        }
+
+        if (allRecords.length >= limit) break;
+      } catch (error) {
+        console.error(`[Scraper] ❌ Failed to scrape ${config.name}:`, error instanceof Error ? error.message : error);
+      }
+    }
+  }
+
+  if (allRecords.length === 0) {
+    console.log('[Scraper] ⚠️  No records found from any configured scrapers.');
+    console.log('[Scraper] Reasons may include:');
+    console.log('  - County websites require JavaScript (our scraper uses basic fetch)');
+    console.log('  - Website structures have changed');
+    console.log('  - Websites require authentication or have rate limiting');
+    console.log('  - Data is loaded dynamically via API calls');
+    console.log('[Scraper] Returning empty array - frontend will use mock data fallback');
+  }
+
+  return allRecords;
 }
 
 // County configurations
@@ -512,13 +567,9 @@ const searchArrests = os
   .handler(async ({ input }) => {
     const { name, county, state, limit } = input;
     
-    // Get recent arrests first
-    const recentResult = await getRecentArrests.handler({
-      input: { limit: limit * 2, state, county },
-      context: {} as any,
-    });
-    
-    let records = recentResult.records || [];
+    // Scrape with higher limit for filtering
+    const allRecords = await scrapeCountyRecords(limit * 2, state, county);
+    let records = allRecords.slice(0, limit * 2);
     
     // Filter by name if provided
     if (name) {

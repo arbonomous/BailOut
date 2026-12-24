@@ -2,50 +2,7 @@ import { call, os } from "@orpc/server";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import { createKV } from "@/server/lib/create-kv";
-
-// Schema for a bail case
-const BailCaseSchema = z.object({
-  id: z.string(),
-  arrestId: z.string(), // Reference to Jailbase arrest record
-  name: z.string(),
-  age: z.number().optional(),
-  charges: z.string(),
-  location: z.string(),
-  arrestTime: z.string(),
-  bail: z.number(),
-  raised: z.number().default(0),
-  supporters: z.number().default(0),
-  story: z.string().optional(),
-  likes: z.number().default(0),
-  trending: z.boolean().default(false),
-  category: z.string().optional(),
-  image: z.string().optional(),
-  fullyFunded: z.boolean().default(false),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
-
-const CommentSchema = z.object({
-  id: z.string(),
-  caseId: z.string(),
-  author: z.string(),
-  text: z.string(),
-  time: z.string(),
-  createdAt: z.string(),
-});
-
-const DonationSchema = z.object({
-  id: z.string(),
-  caseId: z.string(),
-  amount: z.number(),
-  netAmount: z.number(), // After platform fee
-  donorName: z.string().optional(),
-  createdAt: z.string(),
-});
-
-type BailCase = z.output<typeof BailCaseSchema>;
-type Comment = z.output<typeof CommentSchema>;
-type Donation = z.output<typeof DonationSchema>;
+import { BailCaseSchema, CommentSchema, DonationSchema, type BailCase, type Comment, type Donation } from "@/server/types";
 
 // Storage for bail cases
 const casesKV = createKV<BailCase>("bailstream-cases");
@@ -224,10 +181,6 @@ const likeCase = os
 // Get platform stats
 const getStats = os.handler(async () => {
   const cases = await casesKV.getAllItems();
-  const allDonations = await Promise.all(
-    cases.map(c => donationsKV.getItem(c.id))
-  );
-  
   const totalRaised = cases.reduce((sum, c) => sum + c.raised, 0);
   const peopleBailed = cases.filter(c => c.fullyFunded).length;
   const activeSupport = cases.reduce((sum, c) => sum + c.supporters, 0);

@@ -1,5 +1,6 @@
 import { os } from "@orpc/server";
 import { z } from "zod";
+import { logger } from "../utils/logger";
 
 /**
  * Unified Arrest Records API Integration
@@ -90,7 +91,7 @@ async function fetchFromRapidAPI(params: {
       } catch {
         errorData = { message: errorText };
       }
-      console.error('❌ RapidAPI Error:', { 
+      logger.error('RapidAPI Error:', { 
         status: response.status, 
         statusText: response.statusText,
         error: errorData 
@@ -102,17 +103,34 @@ async function fetchFromRapidAPI(params: {
     }
 
     const data = await response.json();
-    console.log('🔍 RapidAPI Response:', { 
+    logger.info('RapidAPI Response:', { 
       status: response.status, 
       recordCount: data.records?.length || 0,
       hasRecords: !!data.records 
     });
     
-    const records = (data.records || []).slice(0, params.limit).map((r: any) => ({
+    interface RapidAPIRecord {
+      id?: number | string;
+      first_name?: string;
+      last_name?: string;
+      book_date?: string;
+      charges?: Array<{ charge: string }>;
+      source_name?: string;
+      county?: string;
+      state?: string;
+      mugshot?: string;
+      age?: number;
+      gender?: string;
+      race?: string;
+      source_id?: number;
+      source_url?: string;
+    }
+    
+    const records = (data.records || []).slice(0, params.limit).map((r: RapidAPIRecord) => ({
       id: r.id?.toString() || `${Date.now()}-${Math.random()}`,
       name: `${r.first_name || ""} ${r.last_name || ""}`.trim(),
       booking_date: r.book_date || new Date().toISOString().split("T")[0],
-      charges: (r.charges || []).map((c: any) => c.charge).join(", ") || "Not specified",
+      charges: (r.charges || []).map((c) => c.charge).join(", ") || "Not specified",
       agency: r.source_name || "Unknown",
       county: r.county || "",
       state: r.state || "",
@@ -177,7 +195,24 @@ async function fetchFromArrestAPI(params: {
     }
 
     const data = await response.json();
-    const records = (data.arrests || []).map((r: any) => ({
+    interface ArrestAPIRecord {
+      id?: number | string;
+      name?: string;
+      first_name?: string;
+      last_name?: string;
+      arrest_date?: string;
+      booking_date?: string;
+      charges?: string;
+      charge?: string;
+      agency?: string;
+      department?: string;
+      county?: string;
+      mugshot?: string;
+      photo?: string;
+      age?: number;
+    }
+    
+    const records = (data.arrests || []).map((r: ArrestAPIRecord) => ({
       id: r.id?.toString() || `${Date.now()}-${Math.random()}`,
       name: r.name || `${r.first_name || ""} ${r.last_name || ""}`.trim(),
       booking_date: r.arrest_date || r.booking_date || new Date().toISOString().split("T")[0],
@@ -238,7 +273,27 @@ async function fetchFromDataDoesIt(params: {
     }
 
     const data = await response.json();
-    const records = (data.records || data.arrests || []).map((r: any) => ({
+    interface DataDoesItRecord {
+      id?: number | string;
+      name?: string;
+      first_name?: string;
+      last_name?: string;
+      booking_date?: string;
+      arrest_date?: string;
+      charges?: string;
+      charge?: string;
+      agency?: string;
+      department?: string;
+      county?: string;
+      state?: string;
+      mugshot?: string;
+      photo?: string;
+      age?: number;
+      gender?: string;
+      race?: string;
+    }
+    
+    const records = (data.records || data.arrests || []).map((r: DataDoesItRecord) => ({
       id: r.id?.toString() || `${Date.now()}-${Math.random()}`,
       name: r.name || `${r.first_name || ""} ${r.last_name || ""}`.trim(),
       booking_date: r.booking_date || r.arrest_date || new Date().toISOString().split("T")[0],

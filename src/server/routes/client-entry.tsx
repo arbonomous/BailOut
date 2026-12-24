@@ -10,7 +10,7 @@ export function clientEntry(c: Context<BlankEnv>) {
       <head>
         <meta charSet="utf-8" />
         <meta content="width=device-width, initial-scale=1" name="viewport" />
-        <title>New Quest</title>
+        <title>BailOut - Real-time bail assistance platform</title>
         {import.meta.env.PROD ? (
           <script src="/static/main.js" type="module" />
         ) : (

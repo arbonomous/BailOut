@@ -1,5 +1,6 @@
 import { os } from "@orpc/server";
 import { z } from "zod";
+import { logger } from "../utils/logger";
 
 // JailBase API via RapidAPI
 // Get your API key from: https://rapidapi.com/jailbase/api/jailbase
@@ -11,8 +12,8 @@ const RAPIDAPI_HOST = "jailbase-jailbase.p.rapidapi.com";
 const RAPIDAPI_BASE_URL = `https://${RAPIDAPI_HOST}`;
 
 if (!RAPIDAPI_KEY) {
-  console.warn(
-    "Warning: RAPIDAPI_KEY is not set. Jailbase API features will fail at runtime. " +
+  logger.warn(
+    "RAPIDAPI_KEY is not set. Jailbase API features will fail at runtime. " +
     "Get your API key from https://rapidapi.com/jailbase/api/jailbase and set it in your .env file."
   );
 }
@@ -157,7 +158,7 @@ const getRecentArrests = os
         success: true,
       };
     } catch (error) {
-      console.error("Jailbase API error:", error);
+      logger.error("Jailbase API error:", error);
       return {
         records: [],
         success: false,
